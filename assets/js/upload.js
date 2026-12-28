@@ -51,7 +51,13 @@ export async function lookupCountryCode(lat, lng) {
   }
 }
 
-// Ist gerade ein offener Upload-Zeitraum aktiv? Gibt das Enddatum zurück oder null.
+// Enddatum für "dauerhaft an". Ausschalten im Admin-Bereich setzt open_until auf null.
+export const OPEN_FOREVER = "2099-12-31T00:00:00Z";
+export function isOpenForever(until) {
+  return !!until && until >= new Date(OPEN_FOREVER);
+}
+
+// Ist der offene Upload gerade an? Gibt das Enddatum zurück oder null.
 export async function openUploadUntil() {
   const { data } = await supabase.from("upload_settings").select("open_until").eq("id", 1).maybeSingle();
   const until = data?.open_until ? new Date(data.open_until) : null;
@@ -89,11 +95,11 @@ export async function uploadImage(file) {
   return path;
 }
 
-export async function uploadSticker({ file, title, description, latitude, longitude, found_at, continent, country_code, finder_name, email }) {
+export async function uploadSticker({ file, title, description, latitude, longitude, found_at, continent, country_code, finder_name }) {
   const { data: u } = await supabase.auth.getUser();
   const user = u.user;
   const name = (finder_name || "").trim();
-  if (!user && (!name || !(email || "").trim())) throw new Error("Bitte Name und E-Mail angeben.");
+  if (!user && !name) throw new Error("Bitte einen Namen angeben.");
 
   const path = await uploadImage(file);
 
@@ -101,7 +107,7 @@ export async function uploadSticker({ file, title, description, latitude, longit
   // Upload nicht blockieren – dann bleibt das Feld eben leer.
   const cc = country_code || (await lookupCountryCode(latitude, longitude));
 
-  // Ohne Login (offener Upload): Sticker + E-Mail legt die RPC serverseitig an.
+  // Ohne Login (offener Upload): den Sticker legt die RPC serverseitig an.
   // Die Datei bleibt bei einem Fehler liegen – anonyme Nutzer dürfen nicht löschen.
   if (!user) {
     const { data: id, error } = await supabase.rpc("submit_open_upload", {
@@ -114,7 +120,7 @@ export async function uploadSticker({ file, title, description, latitude, longit
       p_continent: continent || (cc ? CONTINENT_BY_COUNTRY[cc] ?? null : null),
       p_found_at: found_at || null,
       p_finder_name: name,
-      p_email: email.trim(),
+      p_email: null, // wird nicht mehr abgefragt
     });
     if (error) throw new Error(`Speichern fehlgeschlagen: ${error.message}`);
     return { id };

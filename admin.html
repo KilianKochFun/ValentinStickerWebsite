@@ -80,8 +80,8 @@
         <p class="auth-hint">
           Status: <strong id="openUploadStatus">…</strong>.
           Solange der offene Upload an ist, kann jeder ohne Account Sticker hochladen
-          (mit Name und E-Mail) und auf der Startseite erscheint ein Hinweis-Fenster.
-          Nach Ablauf geht es automatisch wieder nur mit Login.
+          (nur mit Namen) und auf der Startseite erscheint einmal ein Hinweis-Fenster.
+          Ausschalten geht jederzeit, danach geht es wieder nur mit Login.
         </p>
         <form id="openUploadForm" class="auth-form">
           <label>Schnell einschalten für</label>
@@ -89,6 +89,7 @@
             <button type="button" class="secondary-btn" data-days="1">1 Tag</button>
             <button type="button" class="secondary-btn" data-days="3">3 Tage</button>
             <button type="button" class="secondary-btn" data-days="7">1 Woche</button>
+            <button type="button" class="secondary-btn" id="openForeverBtn">♾️ Dauerhaft</button>
           </div>
           <label>
             … oder an bis
@@ -140,6 +141,7 @@
       import { supabase, currentProfile, imageUrlFor } from "./assets/js/supabase-client.js";
       import { SUPABASE_URL, SUPABASE_ANON_KEY, STORAGE_BUCKET } from "./assets/js/config.js";
       import { mediaTagHtml } from "./assets/js/sticker-view.js";
+      import { OPEN_FOREVER, isOpenForever } from "./assets/js/upload.js";
 
       function escapeHtml(s) {
         return String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -377,12 +379,15 @@
         const { data } = await supabase.from("upload_settings").select("open_until").eq("id", 1).maybeSingle();
         const until = data?.open_until ? new Date(data.open_until) : null;
         const open = until && until > new Date();
-        document.getElementById("openUploadStatus").textContent = open
+        const forever = isOpenForever(until);
+        document.getElementById("openUploadStatus").textContent = forever
+          ? "🟢 dauerhaft an"
+          : open
           ? `🟢 an bis ${until.toLocaleString("de-DE", { dateStyle: "medium", timeStyle: "short" })} Uhr`
           : "🔴 aus";
         // Vorschlag: bestehendes Ende oder in 7 Tagen
         document.querySelector('#openUploadForm input[name="open_until"]').value =
-          toLocalInput(open ? until : Date.now() + 7 * 24 * 3600 * 1000);
+          toLocalInput(open && !forever ? until : Date.now() + 7 * 24 * 3600 * 1000);
       }
 
       async function setOpenUntil(value, msg) {
@@ -413,6 +418,9 @@
           const until = new Date(Date.now() + Number(b.dataset.days) * 24 * 3600 * 1000);
           setOpenUntil(until.toISOString(), `Offener Upload für ${b.textContent} eingeschaltet. 🎉`);
         }));
+        document.getElementById("openForeverBtn").addEventListener("click", () => {
+          setOpenUntil(OPEN_FOREVER, "Offener Upload dauerhaft eingeschaltet. 🎉");
+        });
         document.getElementById("closeUploadBtn").addEventListener("click", () => {
           setOpenUntil(null, "Offener Upload ausgeschaltet.");
         });

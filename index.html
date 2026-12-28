@@ -211,7 +211,7 @@
         <div class="notice-modal-emoji">📸</div>
         <h2 id="openUploadModalTitle">Du hast einen Valentinsticker gefunden?</h2>
         <p>
-          Gerade kann <strong>jeder ohne Account</strong> eigene Sticker-Funde hochladen –
+          Hier kann <strong>jeder ohne Account</strong> eigene Sticker-Funde hochladen –
           einfach Foto, Fundort und Namen angeben, fertig!
         </p>
         <p class="notice-modal-until" id="openUploadModalUntil"></p>
@@ -236,7 +236,7 @@
     <!-- Auth-Nav: zeigt Login/Upload/Account je nach Session -->
     <script type="module">
       import { currentUser, currentProfile } from "./assets/js/supabase-client.js";
-      import { openUploadUntil } from "./assets/js/upload.js";
+      import { openUploadUntil, isOpenForever } from "./assets/js/upload.js";
       const user = await currentUser();
       const ids = user
         ? ["authUploadBtn", "authAccountBtn", "authUploadBtnMobile", "authAccountBtnMobile"]
@@ -254,7 +254,9 @@
         const stamp = until.toISOString();
         try { if (localStorage.getItem(key) === stamp) return; } catch (_) {}
         const modal = document.getElementById("openUploadModal");
-        document.getElementById("openUploadModalUntil").textContent =
+        const untilEl = document.getElementById("openUploadModalUntil");
+        untilEl.hidden = isOpenForever(until);
+        untilEl.textContent =
           `⏳ Nur noch bis ${until.toLocaleString("de-DE", { dateStyle: "long", timeStyle: "short" })} Uhr`;
         const close = () => {
           modal.hidden = true;

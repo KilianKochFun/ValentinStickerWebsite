@@ -28,10 +28,6 @@
             Dein Name <small>(wird als Finder angezeigt)</small>
             <input type="text" name="finder_name" maxlength="40" autocomplete="name" />
           </label>
-          <label>
-            E-Mail <small>(nicht öffentlich, nur für Rückfragen)</small>
-            <input type="email" name="email" maxlength="254" autocomplete="email" />
-          </label>
         </div>
 
         <label>
@@ -90,7 +86,7 @@
           <label><input type="checkbox" required /> <span>Das Foto/Video habe ich selbst gemacht oder darf es verwenden.</span></label>
           <label><input type="checkbox" required /> <span>Darauf sind keine Personen, Gesichter, Autokennzeichen oder andere private Details erkennbar.</span></label>
           <label><input type="checkbox" required /> <span>Der Inhalt ist nicht beleidigend, anstößig oder rechtswidrig.</span></label>
-          <label><input type="checkbox" required /> <span>Ich bin einverstanden, dass Foto, Titel, Fundort und mein Name öffentlich angezeigt werden. Meine E-Mail wird nur für Rückfragen gespeichert (<a href="datenschutz" target="_blank">Datenschutz</a>).</span></label>
+          <label><input type="checkbox" required /> <span>Ich bin einverstanden, dass Foto, Titel, Fundort und mein Name öffentlich angezeigt werden (<a href="datenschutz" target="_blank">Datenschutz</a>).</span></label>
         </div>
         <div class="notice-modal-actions">
           <button type="button" class="secondary-btn" id="confirmCancelBtn">Zurück</button>
@@ -113,11 +109,11 @@
     <script type="module">
       import { currentUser } from "./assets/js/supabase-client.js";
       import { logout } from "./assets/js/auth.js";
-      import { uploadSticker, isVideoFile, videoDuration, openUploadUntil } from "./assets/js/upload.js";
+      import { uploadSticker, isVideoFile, videoDuration, openUploadUntil, isOpenForever } from "./assets/js/upload.js";
       import { createMapPicker } from "./assets/js/map-picker.js";
       import { readImageExif } from "./assets/js/exif.js";
 
-      // Ohne Login nur während eines offenen Upload-Zeitraums – dann mit Namensfeld.
+      // Ohne Login nur, solange der offene Upload an ist – dann mit Namensfeld.
       const user = await currentUser();
       if (!user) {
         const until = await openUploadUntil();
@@ -126,11 +122,12 @@
         } else {
           document.getElementById("logoutBtn").hidden = true;
           const hint = document.getElementById("openUploadHint");
-          hint.textContent = `🎉 Offener Upload bis ${until.toLocaleString("de-DE", { dateStyle: "medium", timeStyle: "short" })} – jeder kann ohne Account Sticker hochladen.`;
+          hint.textContent = isOpenForever(until)
+            ? "🎉 Jeder kann ohne Account Sticker hochladen – einfach deinen Namen angeben."
+            : `🎉 Offener Upload bis ${until.toLocaleString("de-DE", { dateStyle: "medium", timeStyle: "short" })} – jeder kann ohne Account Sticker hochladen.`;
           hint.hidden = false;
           document.getElementById("guestFields").hidden = false;
           document.querySelector('input[name="finder_name"]').required = true;
-          document.querySelector('input[name="email"]').required = true;
         }
       }
 
@@ -280,14 +277,11 @@
             longitude: parseFloat(data.get("longitude")),
             found_at: new Date(data.get("found_at")).toISOString(),
             finder_name: data.get("finder_name"),
-            email: data.get("email"),
           });
           ok.hidden = false;
           const finderName = form.finder_name.value;
-          const email = form.email.value;
           form.reset();
           form.finder_name.value = finderName;
-          form.email.value = email;
           picker.clear();
           if (previewUrl) { URL.revokeObjectURL(previewUrl); previewUrl = null; }
           preview.hidden = true; preview.removeAttribute("src");
