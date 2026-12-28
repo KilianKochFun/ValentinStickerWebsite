@@ -114,17 +114,18 @@ locations.forEach((loc, index) => {
   let popupDiv = null;
   marker.bindPopup(() => (popupDiv ??= buildPopup(loc, index, marker)), { autoPan: true, maxWidth: 350 });
   marker.on("popupopen", () => {
-    if (loc.isVideo) return; // Video spielt inline über seine Controls
     const popupImg = document.getElementById(`popupImg${index}`);
-    if (popupImg) popupImg.onclick = () => openFullscreen(loc);
+    if (popupImg) popupImg.onclick = () => openFullscreen(loc, true);
   });
 });
 
 function buildPopup(loc, index, marker) {
   const popupMedia = loc.isVideo
-    ? `<video src="${loc.image}" controls muted playsinline preload="metadata"
-         style="width: 200px; height: 200px; object-fit: cover; border-radius: 8px;"
-         id="popupImg${index}"></video>`
+    // Nur ein Standbild mit ▶. Abgespielt wird erst im großen Fenster.
+    ? `<button type="button" class="popup-video-thumb" id="popupImg${index}" aria-label="Video abspielen">
+         <video src="${loc.image}#t=0.1" muted playsinline preload="metadata" tabindex="-1"></video>
+         <span aria-hidden="true">▶</span>
+       </button>`
     : `<img src="${loc.image}" alt="${loc.title}"
          style="width: 200px; height: 200px; object-fit: cover;border-radius: 8px; cursor: pointer;"
          id="popupImg${index}">`;
@@ -164,7 +165,7 @@ function buildPopup(loc, index, marker) {
       margin-top: 5px;
       width: 100%;
     `;
-  fullscreenBtn.onclick = () => openFullscreen(loc);
+  fullscreenBtn.onclick = () => openFullscreen(loc, true);
   popupDiv.appendChild(fullscreenBtn);
 
   const zoomButton = document.createElement("button");
@@ -245,7 +246,7 @@ function buildGalleryCard(index) {
 `;
   imageCard.onclick = () => {
     if (mapHidden) {
-      openFullscreen(loc);
+      openFullscreen(loc, true);
     } else {
       focusStickerOnMap(loc);
     }
@@ -382,20 +383,22 @@ function markMyLikes() {
 document.addEventListener("likes:mine", markMyLikes);
 
 // Fügt Entfernung im Modal hinzu (openFullscreen)
-function openFullscreen(loc) {
+// play = true: Video direkt starten (nur nach einem Klick, sonst blockt der Browser).
+function openFullscreen(loc, play = false) {
   // Save focus and show modal
   lastFocusedElement = document.activeElement;
   currentModalLoc = loc;
   // Deep-Link setzen, damit die Adresszeile den offenen Sticker zeigt (teilbar).
   if (loc.id) history.replaceState(null, "", location.pathname + "?sticker=" + loc.id);
   modal.style.display = "block";
-  // Ein Video im Karten-Popup würde sonst hinter dem Fenster weiterlaufen und
-  // dem großen Video die Leitung wegnehmen.
-  document.querySelectorAll("video").forEach((v) => { if (v !== modalVideo) v.pause(); });
   if (loc.isVideo) {
     modalImage.hidden = true;
     modalImage.removeAttribute("src");
-    if (modalVideo) { modalVideo.hidden = false; modalVideo.src = loc.image; }
+    if (modalVideo) {
+      modalVideo.hidden = false;
+      modalVideo.src = loc.image;
+      if (play) modalVideo.play().catch(() => {}); // sonst per ▶ in den Controls
+    }
   } else {
     if (modalVideo) { modalVideo.pause(); modalVideo.hidden = true; modalVideo.removeAttribute("src"); }
     modalImage.hidden = false;

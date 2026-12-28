@@ -540,10 +540,44 @@ body {
 .modal-media-col img {
   cursor: zoom-in;
 }
-/* Browser-Vollbild: ganzes Video zeigen, nicht auf das Quadrat des Popups zuschneiden. */
-video:fullscreen {
-  object-fit: contain !important;
-  border-radius: 0 !important;
+/* Standbild eines Videos im Karten-Popup */
+.popup-video-thumb {
+  position: relative;
+  display: inline-block;
+  width: 200px;
+  height: 200px;
+  padding: 0;
+  border: none;
+  border-radius: 8px;
+  overflow: hidden;
+  background: #222;
+  cursor: pointer;
+}
+.popup-video-thumb video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  pointer-events: none;
+}
+.popup-video-thumb span {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: 56px;
+  height: 56px;
+  line-height: 56px;
+  padding-left: 4px;
+  box-sizing: border-box;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.6);
+  color: #fff;
+  font-size: 1.5rem;
+  text-align: center;
+  pointer-events: none;
+}
+.popup-video-thumb:hover span {
+  background: rgba(0, 0, 0, 0.8);
 }
 .modal-info-col {
   flex: 1 1 0;
