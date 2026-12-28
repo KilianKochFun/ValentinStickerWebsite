@@ -109,6 +109,18 @@ locations.forEach((loc, index) => {
   const marker = L.marker(loc.position).addTo(map);
   loc.marker = marker;
 
+  // Popup-Inhalt erst beim ersten Öffnen bauen. Sonst lädt die Seite beim Start
+  // die Originalbilder ALLER Sticker und bremst damit z. B. Videos aus.
+  let popupDiv = null;
+  marker.bindPopup(() => (popupDiv ??= buildPopup(loc, index, marker)), { autoPan: true, maxWidth: 350 });
+  marker.on("popupopen", () => {
+    if (loc.isVideo) return; // Video spielt inline über seine Controls
+    const popupImg = document.getElementById(`popupImg${index}`);
+    if (popupImg) popupImg.onclick = () => openFullscreen(loc);
+  });
+});
+
+function buildPopup(loc, index, marker) {
   const popupMedia = loc.isVideo
     ? `<video src="${loc.image}" controls muted playsinline preload="metadata"
          style="width: 200px; height: 200px; object-fit: cover; border-radius: 8px;"
@@ -189,14 +201,8 @@ locations.forEach((loc, index) => {
     `;
   commentsButton.onclick = () => openStickerComments(loc);
   popupDiv.appendChild(commentsButton);
-
-  marker.bindPopup(popupDiv, { autoPan: true, maxWidth: 350 });
-  marker.on("popupopen", () => {
-    if (loc.isVideo) return; // Video spielt inline über seine Controls
-    const popupImg = document.getElementById(`popupImg${index}`);
-    if (popupImg) popupImg.onclick = () => openFullscreen(loc);
-  });
-});
+  return popupDiv;
+}
 
 // Fliegt auf der Karte zum Sticker UND scrollt die Karte vollständig ins Bild.
 // Wichtig auf Mobil: dort liegt die Karte oben, ein Klick weiter unten würde
@@ -383,6 +389,9 @@ function openFullscreen(loc) {
   // Deep-Link setzen, damit die Adresszeile den offenen Sticker zeigt (teilbar).
   if (loc.id) history.replaceState(null, "", location.pathname + "?sticker=" + loc.id);
   modal.style.display = "block";
+  // Ein Video im Karten-Popup würde sonst hinter dem Fenster weiterlaufen und
+  // dem großen Video die Leitung wegnehmen.
+  document.querySelectorAll("video").forEach((v) => { if (v !== modalVideo) v.pause(); });
   if (loc.isVideo) {
     modalImage.hidden = true;
     modalImage.removeAttribute("src");
@@ -467,7 +476,8 @@ if (shareStickerBtn) {
 
 function closeFullscreen() {
   modal.style.display = "none";
-  if (modalVideo) modalVideo.pause();
+  // src entfernen + load(): bricht auch den laufenden Download ab.
+  if (modalVideo) { modalVideo.pause(); modalVideo.removeAttribute("src"); modalVideo.load(); }
   if (zoomOverlay) { zoomOverlay.hidden = true; zoomImage.removeAttribute("src"); }
   currentModalLoc = null;
   document.dispatchEvent(new CustomEvent("sticker:close"));

@@ -540,6 +540,11 @@ body {
 .modal-media-col img {
   cursor: zoom-in;
 }
+/* Browser-Vollbild: ganzes Video zeigen, nicht auf das Quadrat des Popups zuschneiden. */
+video:fullscreen {
+  object-fit: contain !important;
+  border-radius: 0 !important;
+}
 .modal-info-col {
   flex: 1 1 0;
   min-width: 0;
